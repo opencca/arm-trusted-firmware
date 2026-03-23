@@ -110,18 +110,17 @@ int plat_rmmd_load_manifest(struct rmm_manifest *manifest)
 	/* Calculate checksum of plat_dram structure */
 	checksum = num_banks + (uint64_t)bank_ptr;
 
-	bank_ptr[0].base = RMM_NS_RAM0_BASE;
-	bank_ptr[0].size = RMM_NS_RAM0_SIZE;
+	bank_ptr[0].base = RMM_NS_RAM1_BASE;
+	bank_ptr[0].size = RMM_NS_RAM1_SIZE;
 	checksum += bank_ptr[0].base + bank_ptr[0].size;
+	INFO("NS_RAM1_BASE: 0x%lx, NS_RAM1_SIZE: 0x%lx\n", bank_ptr[0].base, bank_ptr[0].size);
 
-	#if 0
-	// XXX: For now we only pass one RAM base
-	bank_ptr[1].base = RMM_NS_RAM1_BASE;
-	bank_ptr[1].size = RMM_NS_RAM1_SIZE;
+	#if RMM_NS_DRAM_BANKS > 1
+	bank_ptr[1].base = RMM_NS_RAM2_BASE;
+	bank_ptr[1].size = RMM_NS_RAM2_SIZE;
 	checksum += bank_ptr[1].base + bank_ptr[1].size;
+	INFO("NS_RAM2_BASE: 0x%lx, NS_RAM2_SIZE: 0x%lx\n", bank_ptr[1].base, bank_ptr[1].size);
 	#endif
-
-	INFO("NS_RAM0_BASE: 0x%lx, NS_RAM0_SIZE: 0x%lx\n", bank_ptr[0].base, bank_ptr[0].size);
 
 	/* Checksum must be 0 */
 	manifest->plat_dram.checksum = ~checksum + 1UL;
@@ -160,8 +159,8 @@ static pas_region_t pas_regions[] = {
 	ARM_PAS_GPT_L0,
 	ARM_PAS_GPT_L1,
 	ARM_PAS_DEV,
-	ARM_PAS_NS_RAM0,
 	ARM_PAS_NS_RAM1,
+	ARM_PAS_NS_RAM2,
 };
 
 typedef struct gpt_info {

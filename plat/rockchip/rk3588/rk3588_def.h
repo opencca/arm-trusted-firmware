@@ -222,4 +222,94 @@
  ******************************************************************************/
 #define ROCKCHIP_PM_REG_REGION_MEM_SIZE		SIZE_K(4)
 
+/******************************************************************************
+ * RK3588 DRAM configurations
+ ******************************************************************************/
+/* 
+ * DRAM banks according to Rockchip DDR init blob:
+ * https://lists.denx.de/pipermail/u-boot/2026-February/609162.html
+ *
+ * How to read the dumps:
+ * bank[0] ... bank[N-1] base addresses
+ * bank[N] ... bank[2N-1] bank sizes
+ * 
+ * For all the configurations, DRAM1 base and size are the same,
+ * As MMIO starts at 0x0f0000000.
+ *
+*/
+
+// 4GB 
+#define RK3588_4GB_DRAM_NUM_BANKS          (2)
+#define RK3588_4GB_DRAM1_BASE              ULL(0x000000000)
+#define RK3588_4GB_DRAM1_SIZE              ULL(0x0f0000000) /* 3840 MB */
+#define RK3588_4GB_DRAM1_END               (RK3588_4GB_DRAM1_BASE + RK3588_4GB_DRAM1_SIZE - 1ULL)
+
+#define RK3588_4GB_DRAM2_BASE              ULL(0x1f0000000)
+#define RK3588_4GB_DRAM2_SIZE              ULL(0x010000000) /* 256 MB */
+#define RK3588_4GB_DRAM2_END               (RK3588_4GB_DRAM2_BASE + RK3588_4GB_DRAM2_SIZE - 1ULL)
+
+// 8GB
+#define RK3588_8GB_DRAM_NUM_BANKS          3
+#define RK3588_8GB_DRAM1_BASE              ULL(0x000000000)
+#define RK3588_8GB_DRAM1_SIZE              ULL(0x0f0000000) /* 3840 MB */
+#define RK3588_8GB_DRAM1_END               (RK3588_8GB_DRAM1_BASE + RK3588_8GB_DRAM1_SIZE - 1ULL)
+
+#define RK3588_8GB_DRAM2_BASE              ULL(0x100000000)
+#define RK3588_8GB_DRAM2_SIZE              ULL(0x100000000) /* 4 GB */
+#define RK3588_8GB_DRAM2_END               (RK3588_8GB_DRAM2_BASE + RK3588_8GB_DRAM2_SIZE - 1ULL)
+
+#define RK3588_8GB_DRAM3_BASE              ULL(0x2f0000000)
+#define RK3588_8GB_DRAM3_SIZE              ULL(0x010000000) /* 256 MB */
+#define RK3588_8GB_DRAM3_END               (RK3588_8GB_DRAM3_BASE + RK3588_8GB_DRAM3_SIZE - 1ULL)
+
+// 12 GB
+#define RK3588_12GB_DRAM_NUM_BANKS         3
+#define RK3588_12GB_DRAM1_BASE             ULL(0x000000000)
+#define RK3588_12GB_DRAM1_SIZE             ULL(0x0f0000000) /* 3840 MB */
+#define RK3588_12GB_DRAM1_END              (RK3588_12GB_DRAM1_BASE + RK3588_12GB_DRAM1_SIZE - 1ULL)
+
+#define RK3588_12GB_DRAM2_BASE             ULL(0x100000000)
+#define RK3588_12GB_DRAM2_SIZE             ULL(0x200000000) /* 8 GB */
+#define RK3588_12GB_DRAM2_END              (RK3588_12GB_DRAM2_BASE + RK3588_12GB_DRAM2_SIZE - 1ULL)
+
+#define RK3588_12GB_DRAM3_BASE             ULL(0x4f0000000)
+#define RK3588_12GB_DRAM3_SIZE             ULL(0x010000000) /* 256 MB */
+#define RK3588_12GB_DRAM3_END              (RK3588_12GB_DRAM3_BASE + RK3588_12GB_DRAM3_SIZE - 1ULL)
+
+// 16 GB
+#define RK3588_16GB_DRAM_NUM_BANKS         4
+#define RK3588_16GB_DRAM1_BASE             ULL(0x000000000)
+#define RK3588_16GB_DRAM1_SIZE             ULL(0x0f0000000) /* 3840 MB */
+#define RK3588_16GB_DRAM1_END              (RK3588_16GB_DRAM1_BASE + RK3588_16GB_DRAM1_SIZE - 1ULL)
+
+#define RK3588_16GB_DRAM2_BASE             ULL(0x100000000)
+#define RK3588_16GB_DRAM2_SIZE             ULL(0x2fc000000) /* 12224 MB */
+#define RK3588_16GB_DRAM2_END              (RK3588_16GB_DRAM2_BASE + RK3588_16GB_DRAM2_SIZE - 1ULL)
+
+#define RK3588_16GB_DRAM3_BASE             ULL(0x3fc500000)
+#define RK3588_16GB_DRAM3_SIZE             ULL(0x003a00000) /* 58 MB */
+#define RK3588_16GB_DRAM3_END              (RK3588_16GB_DRAM3_BASE + RK3588_16GB_DRAM3_SIZE - 1ULL)
+
+#define RK3588_16GB_DRAM4_BASE             ULL(0x4f0000000)
+#define RK3588_16GB_DRAM4_SIZE             ULL(0x010000000) /* 256 MB */
+#define RK3588_16GB_DRAM4_END              (RK3588_16GB_DRAM4_BASE + RK3588_16GB_DRAM4_SIZE - 1ULL)
+
+// 32 GB
+#define RK3588_32GB_DRAM_NUM_BANKS         4
+#define RK3588_32GB_DRAM1_BASE             ULL(0x000000000)
+#define RK3588_32GB_DRAM1_SIZE             ULL(0x0f0000000) /* 3840 MB */
+#define RK3588_32GB_DRAM1_END              (RK3588_32GB_DRAM1_BASE + RK3588_32GB_DRAM1_SIZE - 1ULL)
+
+#define RK3588_32GB_DRAM2_BASE             ULL(0x100000000)
+#define RK3588_32GB_DRAM2_SIZE             ULL(0x2fc000000) /* 12224 MB */
+#define RK3588_32GB_DRAM2_END              (RK3588_32GB_DRAM2_BASE + RK3588_32GB_DRAM2_SIZE - 1ULL)
+
+#define RK3588_32GB_DRAM3_BASE             ULL(0x3fc500000)
+#define RK3588_32GB_DRAM3_SIZE             ULL(0x003a00000) /* 58 MB */
+#define RK3588_32GB_DRAM3_END              (RK3588_32GB_DRAM3_BASE + RK3588_32GB_DRAM3_SIZE - 1ULL)
+
+#define RK3588_32GB_DRAM4_BASE             ULL(0x400000000 )
+#define RK3588_32GB_DRAM4_SIZE             ULL(0x400000000) /* 16 GB */
+#define RK3588_32GB_DRAM4_END              (RK3588_32GB_DRAM4_BASE + RK3588_32GB_DRAM4_SIZE - 1ULL)
+
 #endif /* __PLAT_DEF_H__ */

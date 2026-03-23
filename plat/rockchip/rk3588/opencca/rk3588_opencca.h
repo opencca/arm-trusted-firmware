@@ -1,88 +1,122 @@
 #ifndef __RK3588_OPENCCA_H__
 #define __RK3588_OPENCCA_H__
+#include <rk3588_def.h>
 
 /*
+ * RK3588 memory layout used for OpenCCA / RME
+ * -------------------------------------------
  *
- * The rk3588 can be configured with 4, 8, 16, 32 GB RAM.
+ * The RK3588 can be configured with 4, 8, 16, 32 GB RAM.
  * To enforce the same memory layout across several configurations, we 
  * place RME related memory at the beginning of the first DRAM bank and below 4 GB.
- * U-Boot reserves the first 32 MB for TFA. We place RME related memory after that.
+ *
+ * We reserve the first 512 MB of DRAM for OpenCCA/ RME. 
+ * ARM_DRAM_RME_RESERVE_BASE + ARM_DRAM_RME_RESERVE_SIZE
  * 
- *   - L1 GPT DRAM: Reserved for L1 GPT if RME is enabled
- *   - TF-A <-> RMM SHARED: Area shared for communication between TF-A and RMM
- *   - REALM DRAM: Reserved for Realm world if RME is enabled 
+ * As a result, Linux must not touch this region (mark as no-map)
+ * This should leave us enough space for future expansion.
+ *
+ * The first non-secure DRAM address starts at 0x20000000 (512 MB)
+ * where BL33/ U-Boot proper and Linux is placed.
  * 
- *                    DRAM Bank 1
- *               +------------------+ -> TFA Reserve (32 MB)
- *               |   TFA BL31       |
- *               |   (0 - 32 MB)    |
- *               +------------------+ -> RMM Reserve (256 MB)
- *               |   TFA-<-> RMM    | 
- *               |   SHARED (4KB)   | 
- *               +------------------+ 
- *               |   REALM (RMM)    |
- *               |   (32 MB)        | 
- *               +------------------+ 
- *               |   L0 + L1 GPT    |
- *               |                  |
- *               +------------------+
- *               |                  |
- *               |   ......         |  
- *               +------------------+ <- u-boot bl33 relocates before here
- *     DRAM1 End |     0xf0000000.  | <- Devices
- *               |  to 0x100000000  |
- *               | mmio before 4GB  |
- *               +------------------+
+ *              RK3588 DRAM Bank 0 layout:
+ *  0x00000000  +----------------------------+ ARM_DRAM_RME_RESERVE_BASE
+ *              | BL31 / TF-A                | ARM_DRAM_BL31_RESERVE_BASE
+ *              | 128 MB                     |
+ *  0x08000000  +----------------------------+ ARM_EL3_RMM_SHARED_BASE
+ *              | TF-A <-> RMM shared        |
+ *              | 4 KB                       |
+ *  0x08001000  +----------------------------+ ARM_REALM_BASE
+ *              | RMM / Realm DRAM           |
+ *              | 256 MB - 4 KiB             |
+ *              +----------------------------+ ARM_L0_GPT_BASE
+ *              | L0 GPT                     |
+ *              +----------------------------+ ARM_L1_GPT_BASE
+ *              | L1 GPT                     |
+ *              +----------------------------+
+ *              | reserve until 512 MB       |
+ *  0x20000000  +----------------------------+  RMM_NS_RAM1_BASE
+ *  (at 512 MB) | NS DRAM start              |
+ *              | BL33 / U-Boot/ Linux       |
+ *  0xf0000000  +----------------------------+  ARM_DEVICES0_BASE
+ *              | MMIO / devices             |
+ * 
  */
+ /*******************************************************************************
+ * DRAM configuration
+ ******************************************************************************/
+/* XXX: Depending on the RK3588 configuration,
+ *       change offsets and DRAM banks accordingly.
+ *
+ * - ARM_DRAM*_BASE / ARM_DRAM*_SIZE:
+ *     Full physical DRAM banks present on the platform.
+ *
+ * - RMM_NS_DRAM*_BASE / RMM_NS_DRAM*_SIZE:
+ *     Subset of DRAM managed by the RMM. The RMM creates granule entries only
+ *     for memory covered by these regions.
+ * 
+ * Any DRAM not covered by RMM_NS_DRAM is outside of the RMM-managed address
+ * space. This memory must be reserved from Linux (e.g. nomap)
+ * so that Linux does not delegate granules to the RMM for addresses
+ * the RMM does not manage.
+ * 
+ * See also
+ * - u-boot/board/radxa/rock5b-rk3588/rock5b-rk3588.c
+ * - trusted-firmware-a/plat/rockchip/rk3588/opencca/rk3588_opencca.c
+ * - tf-rmm/configs/rk3588_defcfg.cmake
+ * 
+ * Defaults: We currently delegate ~16 GB of DRAM to RMM.
+ * This will work on boards with 16 GB+.
+ * 
+*/
+ #define ARM_DRAM_NUM_BANKS (2)
+
+#define ARM_DRAM1_BASE			RK3588_16GB_DRAM1_BASE
+#define ARM_DRAM1_SIZE			RK3588_16GB_DRAM1_SIZE
+#define ARM_DRAM2_BASE			RK3588_16GB_DRAM2_BASE
+#define ARM_DRAM2_SIZE			RK3588_16GB_DRAM2_SIZE
+
+#define ARM_DRAM1_END			(ARM_DRAM1_BASE + ARM_DRAM1_SIZE - 1U)
+#define ARM_DRAM2_END			(ARM_DRAM2_BASE + ARM_DRAM2_SIZE - 1U)					 
+
 
 /*******************************************************************************
- * DRAM bank specific defines.
+ * MMIO
  ******************************************************************************/
-#define ARM_DRAM_NUM_BANKS (2)
-
-// TODO: Make dram2 end dynamically detected
-
-
-#define ARM_DRAM1_BASE			UL(0x0)
-#define ARM_DRAM1_SIZE			UL(0xf0000000)
-#define ARM_DRAM1_END			(ARM_DRAM1_BASE +		\
-					 ARM_DRAM1_SIZE - 1U)
-
-#define ARM_DRAM2_BASE			UL(0x100000000)
-#define ARM_DRAM2_SIZE			UL(0x300000000)
-#define ARM_DRAM2_END			(ARM_DRAM2_BASE +		\
-					 ARM_DRAM2_SIZE - 1U)					 
-
-/* devices on dram0 bank*/
 #define ARM_DEVICES0_BASE UL(0xf0000000)
 #define ARM_DEVICES0_SIZE UL(0x10000000)
 
-/* U-Boot reserves 32 MB for TFA */
-#define ARM_DRAM_BL31_RESERVE_BASE UL(0x0)
-#define ARM_DRAM_BL31_RESERVE_SIZE UL(0x200000)
+/*******************************************************************************
+ * NS Memory
+ ********************************************************************/
+// These definitions are passed to the RMM to create the granule map.
+// Only memory inhere can be used by the RMM
 
-/* U-Boot reserves additional 256 MB for RME emulation */
-#define ARM_DRAM_RME_RESERVE_BASE (ARM_DRAM_BL31_RESERVE_BASE \
-								 + ARM_DRAM_BL31_RESERVE_SIZE)
+#define RMM_NS_DRAM_BANKS (ARM_DRAM_NUM_BANKS)
 
-#define ARM_DRAM_RME_RESERVE_SIZE UL(0x10000000)
+#define RMM_NS_RAM1_BASE (0x20000000) /* NS Starts at 512 MB */
+#define RMM_NS_RAM1_SIZE (ARM_DEVICES0_BASE - RMM_NS_RAM1_BASE)
 
-/* Ns memory */
-/* As of now we allow the entire first 4gb to be used as realm data if not occuped by firmware code) */
-#define RMM_NS_DRAM_BANKS (1)
+#define RMM_NS_RAM2_BASE ARM_DRAM2_BASE
+#define RMM_NS_RAM2_SIZE ARM_DRAM2_SIZE
 
-#define RMM_NS_RAM0_BASE (ARM_DRAM_RME_RESERVE_SIZE + ARM_DRAM_BL31_RESERVE_SIZE)
-#define RMM_NS_RAM0_SIZE (ARM_DEVICES0_BASE - RMM_NS_RAM0_BASE)
 
-#define RMM_NS_RAM1_BASE ARM_DRAM2_BASE
-#define RMM_NS_RAM1_SIZE ARM_DRAM2_SIZE
+/*******************************************************************************
+ * RME/ OpenCCA reserves
+ ******************************************************************************/
+#define ARM_DRAM_RME_RESERVE_BASE (0x0)
+#define ARM_DRAM_RME_RESERVE_SIZE UL(0x20000000) /* 512 MB */
 
+/*******************************************************************************
+ * TF-A specific defines
+ ******************************************************************************/
+#define ARM_DRAM_BL31_RESERVE_BASE (ARM_DRAM_RME_RESERVE_BASE)
+#define ARM_DRAM_BL31_RESERVE_SIZE UL(0x8000000) /* 128 MB*/
 
 /*******************************************************************************
  * "RMM TF-A shared region" specific defines.
  ******************************************************************************/
 
-/* PLAT_ARM_EL3_RMM_SHARED_SIZE */
 #define ARM_EL3_RMM_SHARED_SIZE		(PAGE_SIZE)    /* 4KB */
 
 #define ARM_EL3_RMM_SHARED_BASE		(ARM_DRAM_BL31_RESERVE_BASE +		\
@@ -94,32 +128,21 @@
 /*******************************************************************************
  * RMM specific defines.
  ******************************************************************************/
-
 #define RMM_UART_BASE 			RK_DBG_UART_BASE
 #define RMM_UART_CLK_IN_HZ 	RK_DBG_UART_CLOCK
 #define RMM_CONSOLE_BAUDRATE 			RK_DBG_UART_BAUDRATE
 #define RMM_CONSOLE_NAME "pl011"
 
+#define ARM_REALM_BASE		(ARM_EL3_RMM_SHARED_BASE +	ARM_EL3_RMM_SHARED_SIZE)
+#define ARM_REALM_END		(ARM_REALM_BASE + ARM_REALM_SIZE - 1U)
 
-/* ARM_REALM_SIZE */
-#define ARM_REALM_SIZE			(UL(0x02600000) -		\
-					 ARM_EL3_RMM_SHARED_SIZE)
-
-#define ARM_REALM_BASE			(ARM_EL3_RMM_SHARED_BASE +	\
-					 ARM_EL3_RMM_SHARED_SIZE)
-
-#define ARM_REALM_END			(ARM_REALM_BASE + ARM_REALM_SIZE - 1U)
+#define ARM_REALM_SIZE		(UL(0x010000000) /* 256 MB */ \
+								- ARM_EL3_RMM_SHARED_SIZE)
 
 #define RMM_BASE			(ARM_REALM_BASE)
 #define RMM_LIMIT			(RMM_BASE + ARM_REALM_SIZE)
 #define RMM_SHARED_BASE			(ARM_EL3_RMM_SHARED_BASE)
 #define RMM_SHARED_SIZE			(ARM_EL3_RMM_SHARED_SIZE)
-
-#if 0
-#define XSTR(x) STR(x)
-#define STR(x) #x
-#pragma message "The value of RMM_BASE: " XSTR(RMM_BASE)
-#endif
 
 /*******************************************************************************
  * L0 GPT specifics
@@ -193,8 +216,9 @@
 					 ARM_L1_GPT_SIZE - 1U)
 
 
-#if ARM_L1_GPT_END > (ARM_DRAM_RME_RESERVE_BASE + ARM_DRAM_RME_RESERVE_SIZE)
-    #error "ARM_L1_GPT_END cannot exceed the available reserve memory for RME"
+#if ARM_L1_GPT_END > RMM_NS_RAM1_BASE
+    #error "ARM_L1_GPT_END cannot exceed the available reserve memory for RME."
+	#error " Must be below RMM_NS_RAM1_BASE (0x20000000)"
 #endif
 
 /*******************************************************************************
@@ -260,12 +284,12 @@
 									ARM_DEVICES0_SIZE, \
 									GPT_GPI_ANY)
 
-#define	ARM_PAS_NS_RAM0			GPT_MAP_REGION_GRANULE(RMM_NS_RAM0_BASE, \
-							       RMM_NS_RAM0_SIZE, \
-							       GPT_GPI_NS)
-
 #define	ARM_PAS_NS_RAM1			GPT_MAP_REGION_GRANULE(RMM_NS_RAM1_BASE, \
 							       RMM_NS_RAM1_SIZE, \
+							       GPT_GPI_NS)
+
+#define	ARM_PAS_NS_RAM2			GPT_MAP_REGION_GRANULE(RMM_NS_RAM2_BASE, \
+							       RMM_NS_RAM2_SIZE, \
 							       GPT_GPI_NS)
 
 
